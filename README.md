@@ -4,7 +4,7 @@ Code, progress, and findings for the **IDX Exchange 12-Week Data Analyst Interns
 
 **Data:** monthly CRMLS (California Regional MLS) Listing and Sold files, January 2024 - April 2026, produced from the CoreLogic Trestle API. The data is confidential MLS transaction data, so **no data files are committed to this repo** - only code and aggregate findings.
 
-**Pipeline:** `week1_aggregation.py` -> `week2_3_validation_enrichment.py` -> `week4_5_cleaning.py` -> `week6_feature_engineering.py` -> `week7_outliers.py` -> *(Tableau)*
+**Pipeline:** `week1_aggregation.py` -> `week2_3_validation_enrichment.py` -> `week4_5_cleaning.py` -> `week6_feature_engineering.py` -> `week7_outliers.py` -> `week8_tableau_export.py` -> `week9_competitive_checks.py` -> *(Tableau)*
 
 ---
 
@@ -374,13 +374,25 @@ The Week 7 flagged files are about 400 MB with 110+ columns. This script writes 
 
 | File | Rows | Columns | Size |
 |---|---|---|---|
-| `tableau/tableau_sold.csv` | 414,091 | 33 (from 116) | 130 MB (from 395 MB) |
+| `tableau/tableau_sold.csv` | 414,091 | 35 (from 116) | 136 MB (from 395 MB) |
 | `tableau/tableau_listings.csv` | 547,162 | 28 (from 110) | 140 MB (from 426 MB) |
 
 - The five quality flags are consolidated: `include_in_analysis` (the Week 7 tiered filter), `price_outlier_flag`, `timeline_extreme_flag`, `bad_coordinates_flag` and `duplicate_listingkey_flag`. `tableau/README_tableau.txt` says which flag to use for which chart (e.g. use `include_in_analysis` for typical-market medians, but not the price flag on county or zip price charts).
+- **Price-entry typos (`price_entry_error_flag`, Sold only).** 118 sales have a ClosePrice that is missing, <= 0, more than 10x the higher of ListPrice/OriginalListPrice, or under 0.1x the lower (e.g. $989.5M closed on a $979K Valencia listing). They total $20.7B and were already outside `include_in_analysis`, so medians and averages were never affected, but **sales volume** sums all rows: 7 of the raw top-10 agents by volume were these typos and 29 of the top-100 agents changed. The export adds `sales_volume_price` (ClosePrice blanked on those rows); dashboards sum it for volume and still count the sales as units. Total volume is $471.4B instead of $492.1B. (`sales_volume` in `monthly_market_activity.csv` still includes the typos, e.g. Sep 2025 $22.6B vs $16.75B.)
 - `price_ratio` is dropped from the export because it is identical to `close_to_original_list_ratio`; `DaysOnMarket` is dropped in favour of `days_on_market`.
 - **Reconciliation:** the exports reproduce the monthly closed-sales and distinct new-listing counts in `monthly_market_activity.csv` exactly (difference 0 for every month), and `include_in_analysis` matches the Week 7 analysis datasets row for row.
 - The `tableau/` folder is gitignored because it contains confidential MLS data.
+
+**Check script:** `week9_competitive_checks.py` computes in pandas every number the competitive workbook should show (Top 100 agents and offices by volume and units, a County = Orange filter check, zip homes sold and zip median price, top-25 brokerage positioning) so the Tableau views can be verified before publishing. Output: `outputs/week9_output.txt`; tables in `csv/competitive_*.csv` (local only, they contain agent names).
+
+| Check | Value |
+|---|---|
+| Top office (volume and units) | Compass, 30,937 sales, $55.9B |
+| Top agent by volume / by units | Cesi Pagano $944M / Randy Anderson 1,035 sales |
+| Zips with sales / with >= 10 typical sales | 1,648 / 1,109 |
+| Most homes sold | 92253 (La Quinta), 2,685 |
+
+**Workbooks:** `market_analysis.twbx` (6 dashboards) is published to Tableau Public. `competitive_analysis.twbx` is in progress.
 
 ---
 
@@ -397,6 +409,7 @@ python week6_feature_engineering.py        # -> sold_featured.csv, listings_feat
 python week6_dashboard_prep.py             # -> zip5, city_clean, list_agent_clean, segment_*_listagent/zip.csv, monthly_market_activity.csv
 python week7_outliers.py                   # -> sold/listings_flagged.csv (all rows + outlier flags), *_analysis.csv (filtered)
 python week8_tableau_export.py             # -> tableau/tableau_sold.csv, tableau_listings.csv (lean exports for Tableau)
+python week9_competitive_checks.py         # -> expected values for competitive_analysis.twbx (csv/competitive_*.csv)
 ```
 
 Requires Python 3 with `pandas`, `numpy`, and `matplotlib`. The Weeks 2-3 script needs internet access to fetch the FRED series. All generated CSVs, plots and run logs stay local because the underlying data is confidential.
