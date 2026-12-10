@@ -1,0 +1,163 @@
+
+==============================================================================
+SOURCE CHECK
+==============================================================================
+rows: 414,091  months: 2024-01 - 2026-04
+price_entry_error_flag rows: 118   volume all rows $492.1B -> clean $471.4B
+placeholder rows - agent 'Unknown': 92   office placeholders: 10
+
+==============================================================================
+2.1 TOP 100 LISTING AGENTS (all of California in the data)
+==============================================================================
+distinct agents: 76,906
+
+Top 10 by sales volume:
+                   units  volume_$M  median_close_price  rank_volume  rank_units
+list_agent_clean                                                                
+Cesi Pagano          806      944.0            991500.0            1           4
+DeLeon Team          184      904.7           4125000.0            2          37
+Andy Tse             261      786.3           3000000.0            3          21
+Randy Anderson      1035      674.7            634990.0            4           1
+Joshua Altman         71      605.8           6500000.0            5         247
+Todd Myatt           934      560.6            581025.0            6           2
+Jason Barry           88      527.4           5217500.0            7         149
+Patricia Martinez    838      525.4            611429.0            8           3
+Tim Allen            118      510.8           3425000.0            9          81
+Melissa Westfall     652      498.0            687000.0           10           5
+
+Top 10 by units:
+                    units  volume_$M  median_close_price  rank_volume  rank_units
+list_agent_clean                                                                 
+Randy Anderson       1035      674.7            634990.0            4           1
+Todd Myatt            934      560.6            581025.0            6           2
+Patricia Martinez     838      525.4            611429.0            8           3
+Cesi Pagano           806      944.0            991500.0            1           4
+Melissa Westfall      652      498.0            687000.0           10           5
+Leslie Olivo          594      434.1            613265.0           16           6
+Penelope Xanthakis    521      303.2            559170.0           31           7
+Jonathan Minerick     476      343.9            558500.0           26           8
+Gabriel Valdez        474      353.1            680000.0           24           9
+Melissa Handler       433      260.0            593170.0           46          10
+
+#100 by volume: Jason Berns $182.3M   #100 by units: Nicholas Abbadessa 108 sales
+note: 3 agents have exactly 108 units, so Tableau's Top 100 by units can show more or fewer than 100 rows at the cut-off (ties)
+agents in the raw-ClosePrice top 100 that are NOT in the clean top 100: 29 (why sales_volume_price is used)
+
+==============================================================================
+2.2 TOP 100 LISTING OFFICES
+==============================================================================
+distinct offices: 17,373
+
+Top 10 by sales volume:
+                                                       units  volume_$M  median_close_price  rank_volume  rank_units
+list_office_clean                                                                                                   
+Compass                                                30937    55949.7           1340000.0            1           1
+Coldwell Banker Realty                                 19208    30008.9           1165000.0            2           2
+eXp Realty of California Inc                           12698    11913.3            765000.0            3           3
+Keller Williams Realty                                  8951     8839.7            835000.0            4           4
+Berkshire Hathaway HomeServices California Properties   5584     8304.6            940000.0            5           7
+Intero Real Estate Services                             4519     7439.6           1370000.0            6           9
+Real Broker                                             7083     7065.9            799999.5            7           5
+First Team Real Estate                                  5993     6618.0            950000.0            8           6
+The Agency                                              2736     6324.9           1652500.0            9          13
+Redfin Corporation                                      4986     4900.2            829000.0           10           8
+
+Top 10 by units:
+                                                       units  volume_$M  median_close_price  rank_volume  rank_units
+list_office_clean                                                                                                   
+Compass                                                30937    55949.7           1340000.0            1           1
+Coldwell Banker Realty                                 19208    30008.9           1165000.0            2           2
+eXp Realty of California Inc                           12698    11913.3            765000.0            3           3
+Keller Williams Realty                                  8951     8839.7            835000.0            4           4
+Real Broker                                             7083     7065.9            799999.5            7           5
+First Team Real Estate                                  5993     6618.0            950000.0            8           6
+Berkshire Hathaway HomeServices California Properties   5584     8304.6            940000.0            5           7
+Redfin Corporation                                      4986     4900.2            829000.0           10           8
+Intero Real Estate Services                             4519     7439.6           1370000.0            6           9
+Century 21 Masters                                      3757     2689.4            640000.0           19          10
+
+#100 by volume: Harcourts Prime Properties $540.8M   #100 by units: Keller Williams Luxury Homes 506 sales
+
+==============================================================================
+FILTER CHECK - CountyOrParish = Orange (Top 100 must recompute; context filters)
+==============================================================================
+Orange sales: 46,593
+
+Top 5 offices by volume:
+                                units  volume_$M  median_close_price  rank_volume  rank_units
+list_office_clean                                                                            
+Coldwell Banker Realty           3242     6045.5           1325000.0            1           1
+Compass                          2267     5532.9           1685000.0            2           3
+First Team Real Estate           3239     4280.0           1200000.0            3           2
+Pacific Sotheby's Int'l Realty    754     2368.1           2025000.0            4          11
+Seven Gables Real Estate         1479     1975.7           1200000.0            5           4
+
+Top 5 agents by volume:
+                  units  volume_$M  median_close_price  rank_volume  rank_units
+list_agent_clean                                                               
+Cesi Pagano         394      554.2           1269995.0            1           1
+Paul Daftarian       63      491.3           6388000.0            2          30
+Tim Smith            64      445.9           5050000.0            3          28
+John Cain            49      444.1           7900000.0            4          56
+Lily Campbell       239      326.8           1409000.0            5           2
+
+==============================================================================
+2.3 / 2.4 ZIP HEAT MAPS
+==============================================================================
+zips with sales: 1,648   zips with >= 10 typical-market sales (price map): 1,109
+homes-sold map total: 414,087 (= 414,091 minus 4 'Unknown' zip)
+
+Most homes sold:
+zip5
+92253    2685
+92211    2251
+92262    1894
+92223    1847
+92592    1814
+
+zip median close price: min $71,200  5th pct $327,000  95th pct $1,608,000  max $2,150,000
+(use roughly the 5th-95th percentile as the color range so a few $5M+ zips do not wash out the map)
+
+Highest zip medians (>= 10 sales):
+zip5
+92625    2150000.0
+92661    2087500.0
+91108    2001153.0
+94507    2000000.0
+95120    1999999.0
+
+==============================================================================
+2.5 BROKERAGE POSITIONING - top 25 offices by units
+==============================================================================
+                                                       units  volume_$M  median_close_price  median_days_on_market  avg_close_to_orig_list_typical
+list_office_clean                                                                                                                                 
+Compass                                                30937    55950.0           1340000.0                   14.0                           1.004
+Coldwell Banker Realty                                 19208    30009.0           1165000.0                   16.0                           0.997
+eXp Realty of California Inc                           12698    11913.0            765000.0                   16.0                           0.999
+Keller Williams Realty                                  8951     8840.0            835000.0                   15.0                           0.999
+Real Broker                                             7083     7066.0            799999.5                   15.0                           0.999
+First Team Real Estate                                  5993     6618.0            950000.0                   13.0                           0.999
+Berkshire Hathaway HomeServices California Properties   5584     8305.0            940000.0                   23.0                           0.986
+Redfin Corporation                                      4986     4900.0            829000.0                   17.0                           0.995
+Intero Real Estate Services                             4519     7440.0           1370000.0                   11.0                           1.022
+Century 21 Masters                                      3757     2689.0            640000.0                   21.0                           0.989
+Equity Union                                            3524     3754.0            860000.0                   28.0                           0.982
+Pinnacle Estate Properties, Inc.                        3261     3513.0            907500.0                   22.0                           0.992
+The Agency                                              2736     6325.0           1652500.0                   17.0                           1.001
+Coldwell Banker West                                    2635     2592.0            825000.0                   15.0                           0.990
+Sotheby's International Realty                          2558     4816.0           1376550.0                   23.0                           0.989
+Seven Gables Real Estate                                2010     2430.0           1050000.0                   11.0                           1.000
+Berkshire Hathaway HomeService                          1952     2783.0           1097000.0                   17.0                           0.988
+Rodeo Realty                                            1856     2545.0           1034250.0                   20.0                           0.988
+Christie's International Real Estate Sereno             1845     3748.0           1630000.0                    9.0                           1.015
+Realty One Group West                                   1780     1919.0            855000.0                   15.0                           0.993
+eXp Realty of Southern California, Inc.                 1763     1518.0            710000.0                   18.0                           0.994
+D R Horton America's Builder                            1733     1043.0            589990.0                   26.0                           0.999
+Bennion Deville Homes                                   1712     1603.0            690865.0                   51.0                           0.959
+Pacific Sotheby's Int'l Realty                          1668     4259.0           1650000.0                   18.0                           0.984
+RE/MAX Accord                                           1588     1717.0            900000.0                   14.5                           0.999
+
+==============================================================================
+DONE
+==============================================================================
+Wrote csv/competitive_top100_agents.csv, competitive_top100_offices.csv, competitive_zip_summary.csv, competitive_office_positioning.csv
