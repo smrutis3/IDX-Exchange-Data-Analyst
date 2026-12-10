@@ -109,6 +109,23 @@ def price_entry_error(df):
     return (cp.isna() | (cp <= 0) | (cp > ERROR_HIGH * hi) | (cp < ERROR_LOW * lo)).astype(bool)
 
 
+ZIP_COUNTY_MIN_SHARE = 0.05   # a county must hold >= 5% of a zip's sales for that zip to be drawn in it
+
+
+def zip_county_match(df):
+    """False where the zip is almost never in this row's county - a zip typo (e.g. 02637, Massachusetts, on an
+    Orange County sale). Real border zips are kept: 91361 Westlake Village is 37% Los Angeles, 63% Ventura.
+
+    Used on the zip heat maps only. Without it, a county filter leaves 1-2 sale strays in other states and
+    Tableau zooms out to show them.
+    """
+    ok = df["zip5"].ne("Unknown")
+    pair = df[ok].groupby(["zip5", "CountyOrParish"])["ListingKey"].transform("size")
+    zip_total = df[ok].groupby("zip5")["ListingKey"].transform("size")
+    share = (pair / zip_total).reindex(df.index)
+    return (ok & (share >= ZIP_COUNTY_MIN_SHARE)).astype(bool)
+
+
 def export(name, cols, out_name, date_cols):
     banner(f"EXPORT - {name.upper()}")
     full = pd.read_csv(DATA / f"{name}_flagged.csv", low_memory=False, dtype={"zip5": "string"},
@@ -123,6 +140,7 @@ def export(name, cols, out_name, date_cols):
     if name == "sold":
         out["price_entry_error_flag"] = price_entry_error(out)
         out["sales_volume_price"] = out["ClosePrice"].where(~out["price_entry_error_flag"])
+        out["zip_county_match"] = zip_county_match(out)
     for c, d in ROUND.items():
         if c in out.columns:
             out[c] = out[c].round(d)
@@ -165,6 +183,9 @@ def export(name, cols, out_name, date_cols):
         print(f"sales volume, all rows: ${out['ClosePrice'].sum() / 1e9:,.1f}B -> "
               f"excluding typos: ${out['sales_volume_price'].sum() / 1e9:,.1f}B")
         print(f"largest remaining ClosePrice: ${out['sales_volume_price'].max():,.0f}")
+        zc = ~out["zip_county_match"]
+        print(f"zip_county_match = False: {int(zc.sum()):,} rows ({int((out['zip5'] == 'Unknown').sum())} 'Unknown' zip, "
+              f"{int((zc & out['zip5'].ne('Unknown')).sum())} zip/county mismatches) - excluded from zip maps only")
         print("\nLargest flagged ClosePrice values:")
         print(out.loc[err].nlargest(5, "ClosePrice")[["close_yrmo", "ClosePrice", "ListPrice", "OriginalListPrice",
                                                       "LivingArea", "city_clean"]].to_string(index=False))
@@ -192,6 +213,7 @@ DICT = [
     ("duplicate_listingkey_flag", "bool", "ListingKey appears on more than one row (kept, not removed)"),
     ("price_entry_error_flag", "bool", "ClosePrice missing, <= 0, >10x or <0.1x the list prices (typo); exclude from sales volume"),
     ("sales_volume_price", "float", "ClosePrice, blank on price_entry_error_flag rows; SUM it for sales volume"),
+    ("zip_county_match", "bool", "False = 'Unknown' zip, or the zip holds < 5% of its sales in this county (zip typo); filter True on zip maps"),
     ("close_yrmo", "text YYYY-MM", "month of CloseDate (closed sales)"),
     ("list_yrmo", "text YYYY-MM", "month of ListingContractDate (new listings)"),
     ("city_clean", "text", "City with case variants merged; 'Unknown' if missing"),
@@ -239,6 +261,9 @@ Which rows to use
   - Timeline charts only: exclude timeline_extreme_flag = True.
   - Latitude/Longitude point maps only: exclude bad_coordinates_flag = True (zip-code maps use
     zip5 and do not need it).
+  - Zip-code maps: filter zip_county_match = True. About 258 sales carry a zip that is almost never
+    in their county (e.g. a Massachusetts zip on an Orange County sale); without the filter a county
+    selection keeps those strays and the map zooms out to show them.
 
 Known data caveats to put on the dashboards
   - New-listing counts are low in Nov-Dec 2024, Jun-Dec 2025 and especially Jan 2026 because the raw

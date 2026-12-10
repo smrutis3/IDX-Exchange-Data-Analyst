@@ -20,6 +20,7 @@ Rules (same as tableau/README_tableau.txt)
                  ('Non-member / Out of Area', 'Unknown') - placeholders, not agents or brokerages
   zip median     include_in_analysis = True rows (typical market), zips with >= MIN_SALES sales
   zip homes sold all rows
+  zip maps       zip_county_match = True (drops 'Unknown' zips and ~258 zip typos far outside their county)
 
 Input : tableau/tableau_sold.csv
 Output: csv/competitive_top100_agents.csv, csv/competitive_top100_offices.csv,
@@ -116,7 +117,7 @@ def main():
 
     # --- 2.3 / 2.4 zip heat maps ------------------------------------------------------------------
     banner("2.3 / 2.4 ZIP HEAT MAPS")
-    z = s[s.zip5 != "Unknown"]
+    z = s[s.zip_county_match]
     sold = z.groupby("zip5").size().rename("homes_sold")
     typ = z[z.include_in_analysis].groupby("zip5").agg(typical_sales=("ListingKey", "size"),
                                                          median_close_price=("ClosePrice", "median"),
@@ -126,7 +127,10 @@ def main():
     zips.to_csv(OUT / "competitive_zip_summary.csv")
     shown = zips[zips.shown_on_price_map]
     print(f"zips with sales: {len(zips):,}   zips with >= {MIN_SALES} typical-market sales (price map): {len(shown):,}")
-    print(f"homes-sold map total: {int(zips.homes_sold.sum()):,} (= {len(s):,} minus {(s.zip5 == 'Unknown').sum()} 'Unknown' zip)")
+    print(f"homes-sold map total: {int(zips.homes_sold.sum()):,} (= {len(s):,} minus {int((~s.zip_county_match).sum())} "
+          f"zip_county_match = False rows)")
+    ocz = z[z.CountyOrParish == CHECK_COUNTY]
+    print(f"County = {CHECK_COUNTY}: {ocz.zip5.nunique()} zips, {len(ocz):,} homes sold on the map")
     print("\nMost homes sold:")
     print(zips.homes_sold.nlargest(5).to_string())
     p5, p95 = shown.median_close_price.quantile([0.05, 0.95])
