@@ -24,7 +24,8 @@ Columns kept, grouped by use
   competitive list_agent_clean, list_office_clean, buyer_office_clean
   economic    rate_30yr_fixed
   quality     include_in_analysis, price_outlier_flag, timeline_extreme_flag, bad_coordinates_flag,
-              duplicate_listingkey_flag
+              duplicate_listingkey_flag, price_entry_error_flag (sold only)
+  volume      sales_volume_price (sold only) = ClosePrice, blank on price_entry_error_flag rows
 
 Dropped on purpose: price_ratio (identical to close_to_original_list_ratio), DaysOnMarket (use
 days_on_market, the same field with invalid negatives nulled), year/month (Tableau derives them from
@@ -43,6 +44,13 @@ How to use the quality flags in Tableau (full guidance in tableau/README_tableau
                         maps only.
   Counts such as "closed sales" and "new listings" should use ALL rows (no include_in_analysis filter)
   unless the whole dashboard is meant to show the filtered market.
+  price_entry_error_flag True = ClosePrice is missing, <= 0, more than 10x the higher of ListPrice /
+                        OriginalListPrice, or under 0.1x the lower of the two - a data-entry typo
+                        (e.g. $989.5M closed on a $979K listing). About 118 sales, ~$20.7B. They are
+                        already outside include_in_analysis, but SUM(ClosePrice) over all rows - the
+                        "sales volume" of the competitive dashboards - is not, and 7 of the top 10
+                        agents by raw volume were these typos. Use SUM([sales_volume_price]) for
+                        volume; the sale still counts as a unit.
 
 Input : csv/sold_flagged.csv, csv/listings_flagged.csv
 Output: tableau/tableau_sold.csv, tableau/tableau_listings.csv, tableau/README_tableau.txt
@@ -86,6 +94,21 @@ def quality_flags(df):
     })
 
 
+ERROR_HIGH, ERROR_LOW = 10, 0.1   # ClosePrice vs. list price multiples that can only be typos
+
+
+def price_entry_error(df):
+    """ClosePrice typos: missing/<=0, or an order of magnitude away from BOTH list prices.
+
+    Comparing against the higher list price for the upper test (and the lower for the lower test) means a
+    typo in ListPrice or OriginalListPrice alone does not flag a correct ClosePrice.
+    """
+    hi = df[["ListPrice", "OriginalListPrice"]].max(axis=1)
+    lo = df[["ListPrice", "OriginalListPrice"]].min(axis=1)
+    cp = df["ClosePrice"]
+    return (cp.isna() | (cp <= 0) | (cp > ERROR_HIGH * hi) | (cp < ERROR_LOW * lo)).astype(bool)
+
+
 def export(name, cols, out_name, date_cols):
     banner(f"EXPORT - {name.upper()}")
     full = pd.read_csv(DATA / f"{name}_flagged.csv", low_memory=False, dtype={"zip5": "string"},
@@ -97,6 +120,9 @@ def export(name, cols, out_name, date_cols):
     missing = sorted(set(cols) - set(keep))
     assert not missing, f"columns missing from the flagged file: {missing}"
     out = pd.concat([full[keep], quality_flags(full)], axis=1)
+    if name == "sold":
+        out["price_entry_error_flag"] = price_entry_error(out)
+        out["sales_volume_price"] = out["ClosePrice"].where(~out["price_entry_error_flag"])
     for c, d in ROUND.items():
         if c in out.columns:
             out[c] = out[c].round(d)
@@ -127,6 +153,21 @@ def export(name, cols, out_name, date_cols):
     print(out[[k for k in keys if k in out.columns]].isna().sum().to_frame("nulls").T.to_string())
     print(f"'Unknown' city: {(out['city_clean'] == 'Unknown').sum():,}   'Unknown' zip: "
           f"{(out['zip5'] == 'Unknown').sum():,}   'Unknown' subtype: {(out['PropertySubType'] == 'Unknown').sum():,}")
+    if name == "sold":
+        err = out["price_entry_error_flag"]
+        blank = out["ClosePrice"].isna()
+        # Every typo VALUE must already be outside the typical market. Blank prices are ignored by medians and
+        # averages, so the 2 blank-price rows Week 7 kept in include_in_analysis do not affect any metric.
+        assert not (err & ~blank & out["include_in_analysis"]).any(), "a typo price is inside the typical-market rows"
+        print(f"\nprice_entry_error_flag: {int(err.sum()):,} rows ({int(blank.sum())} blank ClosePrice, "
+              f"{int((blank & out['include_in_analysis']).sum())} of them inside include_in_analysis - harmless), "
+              f"ClosePrice total ${out.loc[err, 'ClosePrice'].sum() / 1e9:,.2f}B")
+        print(f"sales volume, all rows: ${out['ClosePrice'].sum() / 1e9:,.1f}B -> "
+              f"excluding typos: ${out['sales_volume_price'].sum() / 1e9:,.1f}B")
+        print(f"largest remaining ClosePrice: ${out['sales_volume_price'].max():,.0f}")
+        print("\nLargest flagged ClosePrice values:")
+        print(out.loc[err].nlargest(5, "ClosePrice")[["close_yrmo", "ClosePrice", "ListPrice", "OriginalListPrice",
+                                                      "LivingArea", "city_clean"]].to_string(index=False))
     return out
 
 
@@ -149,6 +190,8 @@ DICT = [
     ("timeline_extreme_flag", "bool", "listing-to-contract or contract-to-close > 365 days"),
     ("bad_coordinates_flag", "bool", "missing, zero, positive-longitude or out-of-box coordinates"),
     ("duplicate_listingkey_flag", "bool", "ListingKey appears on more than one row (kept, not removed)"),
+    ("price_entry_error_flag", "bool", "ClosePrice missing, <= 0, >10x or <0.1x the list prices (typo); exclude from sales volume"),
+    ("sales_volume_price", "float", "ClosePrice, blank on price_entry_error_flag rows; SUM it for sales volume"),
     ("close_yrmo", "text YYYY-MM", "month of CloseDate (closed sales)"),
     ("list_yrmo", "text YYYY-MM", "month of ListingContractDate (new listings)"),
     ("city_clean", "text", "City with case variants merged; 'Unknown' if missing"),
@@ -188,7 +231,9 @@ Which rows to use
   - Typical-market averages and medians: filter include_in_analysis = True.
   - Counts (closed sales, new listings, top agents/offices by units): use all rows.
   - Top 100 offices/agents: exclude list_office_clean in ('Non-member / Out of Area', 'Unknown') and
-    list_agent_clean = 'Unknown'. Rank by SUM(ClosePrice) for volume and COUNT for units.
+    list_agent_clean = 'Unknown'. Rank by SUM(sales_volume_price) for volume (NOT SUM(ClosePrice) -
+    about 118 typo prices such as $989.5M on a $979K home would put fake agents in the top 100) and
+    by COUNT of rows for units.
   - County/zip price comparisons: do not filter on price_outlier_flag (it removes 30% of San Mateo
     sales); use medians.
   - Timeline charts only: exclude timeline_extreme_flag = True.

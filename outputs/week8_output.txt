@@ -2,14 +2,26 @@
 ==============================================================================
 EXPORT - SOLD
 ==============================================================================
-rows: 414,091   columns: 116 -> 33
-file size: 395 MB -> 130 MB  (67% smaller)
+rows: 414,091   columns: 116 -> 35
+file size: 395 MB -> 136 MB  (65% smaller)
 include_in_analysis rows: 340,522 (matches sold_analysis.csv)
 
 Null counts of key dashboard fields (nulls are expected where noted):
        close_yrmo  city_clean  CountyOrParish  zip5  PropertySubType  list_agent_clean  list_office_clean  ClosePrice  close_to_original_list_ratio  days_on_market
 nulls           0           0               0     0                0                 0                  0           4                           768              48
 'Unknown' city: 312   'Unknown' zip: 4   'Unknown' subtype: 804
+
+price_entry_error_flag: 118 rows (4 blank ClosePrice, 2 of them inside include_in_analysis - harmless), ClosePrice total $20.71B
+sales volume, all rows: $492.1B -> excluding typos: $471.4B
+largest remaining ClosePrice: $110,000,000
+
+Largest flagged ClosePrice values:
+close_yrmo  ClosePrice  ListPrice  OriginalListPrice  LivingArea  city_clean
+   2025-10 989500000.0   979000.0           979000.0      2289.0    Valencia
+   2025-04 970000000.0   974777.0           998900.0      1976.0 Chula Vista
+   2025-06 900000000.0 15500000.0         15500000.0     11000.0  Glennville
+   2025-09 890000000.0   899850.0           899850.0      1444.0   San Diego
+   2025-09 875000000.0   875000.0           875000.0      1730.0   San Diego
 
 ==============================================================================
 EXPORT - LISTINGS
