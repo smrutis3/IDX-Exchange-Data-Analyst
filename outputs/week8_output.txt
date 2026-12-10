@@ -2,8 +2,8 @@
 ==============================================================================
 EXPORT - SOLD
 ==============================================================================
-rows: 414,091   columns: 116 -> 35
-file size: 395 MB -> 136 MB  (65% smaller)
+rows: 414,091   columns: 116 -> 36
+file size: 395 MB -> 139 MB  (65% smaller)
 include_in_analysis rows: 340,522 (matches sold_analysis.csv)
 
 Null counts of key dashboard fields (nulls are expected where noted):
@@ -14,6 +14,7 @@ nulls           0           0               0     0                0            
 price_entry_error_flag: 118 rows (4 blank ClosePrice, 2 of them inside include_in_analysis - harmless), ClosePrice total $20.71B
 sales volume, all rows: $492.1B -> excluding typos: $471.4B
 largest remaining ClosePrice: $110,000,000
+zip_county_match = False: 262 rows (4 'Unknown' zip, 258 zip/county mismatches) - excluded from zip maps only
 
 Largest flagged ClosePrice values:
 close_yrmo  ClosePrice  ListPrice  OriginalListPrice  LivingArea  city_clean

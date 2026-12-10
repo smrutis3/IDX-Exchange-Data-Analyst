@@ -105,7 +105,8 @@ Lily Campbell       239      326.8           1409000.0            5           2
 2.3 / 2.4 ZIP HEAT MAPS
 ==============================================================================
 zips with sales: 1,648   zips with >= 10 typical-market sales (price map): 1,109
-homes-sold map total: 414,087 (= 414,091 minus 4 'Unknown' zip)
+homes-sold map total: 413,829 (= 414,091 minus 262 zip_county_match = False rows)
+County = Orange: 114 zips, 46,578 homes sold on the map
 
 Most homes sold:
 zip5
@@ -113,7 +114,7 @@ zip5
 92211    2251
 92262    1894
 92223    1847
-92592    1814
+92592    1812
 
 zip median close price: min $71,200  5th pct $327,000  95th pct $1,608,000  max $2,150,000
 (use roughly the 5th-95th percentile as the color range so a few $5M+ zips do not wash out the map)
