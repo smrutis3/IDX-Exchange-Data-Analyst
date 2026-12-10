@@ -1,0 +1,35 @@
+
+==============================================================================
+EXPORT - SOLD
+==============================================================================
+rows: 414,091   columns: 116 -> 33
+file size: 395 MB -> 130 MB  (67% smaller)
+include_in_analysis rows: 340,522 (matches sold_analysis.csv)
+
+Null counts of key dashboard fields (nulls are expected where noted):
+       close_yrmo  city_clean  CountyOrParish  zip5  PropertySubType  list_agent_clean  list_office_clean  ClosePrice  close_to_original_list_ratio  days_on_market
+nulls           0           0               0     0                0                 0                  0           4                           768              48
+'Unknown' city: 312   'Unknown' zip: 4   'Unknown' subtype: 804
+
+==============================================================================
+EXPORT - LISTINGS
+==============================================================================
+rows: 547,162   columns: 110 -> 28
+file size: 426 MB -> 140 MB  (67% smaller)
+include_in_analysis rows: 464,673 (matches listings_analysis.csv)
+
+Null counts of key dashboard fields (nulls are expected where noted):
+       list_yrmo  city_clean  CountyOrParish  zip5  PropertySubType  list_agent_clean  list_office_clean
+nulls          0           0               0     0                0                 0                  0
+'Unknown' city: 580   'Unknown' zip: 31   'Unknown' subtype: 1,263
+
+==============================================================================
+RECONCILIATION with csv/monthly_market_activity.csv
+==============================================================================
+max monthly difference, closed sales: 0   new listings (distinct ListingKey): 0
+OK: tableau exports reproduce the monthly closed-sales and new-listing counts exactly.
+
+==============================================================================
+DONE
+==============================================================================
+Wrote tableau/tableau_sold.csv, tableau_listings.csv, data_dictionary.csv, README_tableau.txt
