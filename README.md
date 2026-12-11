@@ -4,7 +4,7 @@ Code, progress, and findings for the **IDX Exchange 12-Week Data Analyst Interns
 
 **Data:** monthly CRMLS (California Regional MLS) Listing and Sold files, January 2024 - April 2026, produced from the CoreLogic Trestle API. The data is confidential MLS transaction data, so **no data files are committed to this repo** - only code and aggregate findings.
 
-**Pipeline:** `week1_aggregation.py` -> `week2_3_validation_enrichment.py` -> `week4_5_cleaning.py` -> `week6_feature_engineering.py` -> `week7_outliers.py` -> `week8_tableau_export.py` -> `week9_competitive_checks.py` -> *(Tableau)*
+**Pipeline:** `week1_aggregation.py` -> `week2_3_validation_enrichment.py` -> `week4_5_cleaning.py` -> `week6_feature_engineering.py` -> `week7_outliers.py` -> `week8_tableau_export.py` -> `week9_competitive_checks.py` -> *(Tableau)* -> `week11_report_metrics.py`
 
 ---
 
@@ -392,7 +392,7 @@ The Week 7 flagged files are about 400 MB with 110+ columns. This script writes 
 | Zips with sales / with >= 10 typical sales | 1,648 / 1,109 |
 | Most homes sold | 92253 (La Quinta), 2,685 |
 
-**Workbooks:** `market_analysis.twbx` (6 dashboards) is published to Tableau Public. `competitive_analysis.twbx` is in progress.
+**Workbooks:** both are published to Tableau Public: `market_analysis.twbx` (6 dashboards) and `competitive_analysis.twbx` (5 dashboards: Top 100 agents, Top 100 offices, zip median-price map, zip homes-sold map, brokerage positioning). The zip maps filter `zip_county_match` = True (262 rows: 4 'Unknown' zips and 258 zip typos far outside their county, e.g. a Massachusetts zip on an Orange County sale) so a county filter zooms to that county.
 
 ---
 
@@ -410,6 +410,7 @@ python week6_dashboard_prep.py             # -> zip5, city_clean, list_agent_cle
 python week7_outliers.py                   # -> sold/listings_flagged.csv (all rows + outlier flags), *_analysis.csv (filtered)
 python week8_tableau_export.py             # -> tableau/tableau_sold.csv, tableau_listings.csv (lean exports for Tableau)
 python week9_competitive_checks.py         # -> expected values for competitive_analysis.twbx (csv/competitive_*.csv)
+python week11_report_metrics.py           # -> Orange County numbers for the 1-page report (outputs/week11_output.txt)
 ```
 
 Requires Python 3 with `pandas`, `numpy`, and `matplotlib`. The Weeks 2-3 script needs internet access to fetch the FRED series. All generated CSVs, plots and run logs stay local because the underlying data is confidential.
