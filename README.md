@@ -4,7 +4,7 @@ Code, progress, and findings for the **IDX Exchange 12-Week Data Analyst Interns
 
 **Data:** monthly CRMLS (California Regional MLS) Listing and Sold files, January 2024 - April 2026, produced from the CoreLogic Trestle API. The data is confidential MLS transaction data, so **no data files are committed to this repo** - only code and aggregate findings.
 
-**Pipeline:** `week1_aggregation.py` -> `week2_3_validation_enrichment.py` -> `week4_5_cleaning.py` -> `week6_feature_engineering.py` -> `week7_outliers.py` -> `week8_tableau_export.py` -> `week9_competitive_checks.py` -> *(Tableau)* -> `week11_report_metrics.py`
+**Pipeline:** `week1_aggregation.py` -> `week2_3_validation_enrichment.py` -> `week4_5_cleaning.py` -> `week6_feature_engineering.py` -> `week7_outliers.py` -> `week8_tableau_export.py` -> *(Tableau)*
 
 ---
 
@@ -15,8 +15,8 @@ Code, progress, and findings for the **IDX Exchange 12-Week Data Analyst Interns
 - [x] **Weeks 4-5:** Data cleaning, transformation & quality flags
 - [x] **Week 6:** Feature engineering, housing market metrics & school-district join
 - [x] **Week 7:** Outlier detection (IQR) & quality flags
-- [ ] **Weeks 8-10:** Tableau dashboards (market & competitive analysis)
-- [ ] **Weeks 11-12:** Market intelligence report & final presentation
+- [x] **Weeks 8-10:** Tableau dashboards, published to Tableau Public: [market_analysis](https://public.tableau.com/app/profile/smruti.singh2450/viz/market_analysis_17968866997190/MedianPriceDashboard) (6 dashboards) and [competitive_analysis](https://public.tableau.com/app/profile/smruti.singh2450/viz/competitive_analysis_17969475762130/AgentsDashboard) (5 dashboards). The `.twbx` files are submitted directly, not committed, because they embed the confidential row-level data.
+- [ ] **Weeks 11-12:** 1-page market intelligence report on Orange County (done, submitted directly) & 5-minute presentation
 
 ---
 
@@ -383,7 +383,7 @@ The Week 7 flagged files are about 400 MB with 110+ columns. This script writes 
 - **Reconciliation:** the exports reproduce the monthly closed-sales and distinct new-listing counts in `monthly_market_activity.csv` exactly (difference 0 for every month), and `include_in_analysis` matches the Week 7 analysis datasets row for row.
 - The `tableau/` folder is gitignored because it contains confidential MLS data.
 
-**Check script:** `week9_competitive_checks.py` computes in pandas every number the competitive workbook should show (Top 100 agents and offices by volume and units, a County = Orange filter check, zip homes sold and zip median price, top-25 brokerage positioning) so the Tableau views can be verified before publishing. Output: `outputs/week9_output.txt`; tables in `csv/competitive_*.csv` (local only, they contain agent names).
+**Check values** for the competitive workbook (verified in Tableau before publishing):
 
 | Check | Value |
 |---|---|
@@ -409,8 +409,6 @@ python week6_feature_engineering.py        # -> sold_featured.csv, listings_feat
 python week6_dashboard_prep.py             # -> zip5, city_clean, list_agent_clean, segment_*_listagent/zip.csv, monthly_market_activity.csv
 python week7_outliers.py                   # -> sold/listings_flagged.csv (all rows + outlier flags), *_analysis.csv (filtered)
 python week8_tableau_export.py             # -> tableau/tableau_sold.csv, tableau_listings.csv (lean exports for Tableau)
-python week9_competitive_checks.py         # -> expected values for competitive_analysis.twbx (csv/competitive_*.csv)
-python week11_report_metrics.py           # -> Orange County numbers for the 1-page report (outputs/week11_output.txt)
 ```
 
 Requires Python 3 with `pandas`, `numpy`, and `matplotlib`. The Weeks 2-3 script needs internet access to fetch the FRED series. All generated CSVs, plots and run logs stay local because the underlying data is confidential.

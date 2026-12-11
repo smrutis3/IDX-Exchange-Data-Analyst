@@ -90,9 +90,12 @@ One page per required chart, plus an overview page with the five charts in a 2 x
 
 Use `tableau_sold.csv` only (all competitive metrics are closed-sale based).
 
+> **Sales volume = `SUM([sales_volume_price])`, never `SUM([ClosePrice])`.** About 118 sales have typo close prices (e.g. $989.5M on a $979K Valencia home, $20.7B in total). They are already outside the typical market, but a volume ranking over all rows would put them in the Top 100: 7 of the raw top-10 agents by volume are typos and 29 of the top-100 agents change. `sales_volume_price` is `ClosePrice` with those rows blanked (`price_entry_error_flag`); the sales still count as units.
+
 ### 2.1 Top 100 listing agents
-- **Sheet:** horizontal bar or table. Rows `list_agent_clean`. Measures `SUM([ClosePrice])` (sales volume) and `COUNT([ListingKey])` (units), plus `MEDIAN([ClosePrice])`.
-- **Filters:** `list_agent_clean` not `Unknown`. **Top filter** on `list_agent_clean`: Top 100 by `SUM([ClosePrice])`. Provide a parameter to switch the ranking between volume and units: `Rank By` (`Volume` / `Units`) and `Rank Value = IF [Rank By]='Volume' THEN SUM([ClosePrice]) ELSE COUNT([ListingKey]) END`; top filter by `Rank Value`.
+- **Sheet:** horizontal bar or table. Rows `list_agent_clean`. Measures `SUM([sales_volume_price])` (sales volume) and `COUNT([ListingKey])` (units), plus `MEDIAN([sales_volume_price])`.
+- **Filters:** `list_agent_clean` not `Unknown`. **Top filter** on `list_agent_clean`: Top 100 by `SUM([sales_volume_price])`. Provide a parameter to switch the ranking between volume and units: `Rank By` (`Volume` / `Units`) and `Rank Value = IF [Rank By]='Volume' THEN SUM([sales_volume_price]) ELSE COUNT([ListingKey]) END`; top filter by `Rank Value`.
+- **Expect:** by volume Cesi Pagano ($944M), DeLeon Team, Andy Tse; by units Randy Anderson (1,035), Todd Myatt, Patricia Martinez. #100 by volume is $182.3M. Units tie at the #100 cut-off (3 agents at 108), so the units view can show slightly more than 100 rows.
 - **Important:** right-click `city_clean`, `CountyOrParish`, `zip5` and `PropertySubType` filters and choose **Add to Context**. Otherwise the Top 100 is calculated over the whole market and then filtered, which leaves fewer than 100 agents.
 - **Caveat on the dashboard:** agents are matched by name only (the data has no agent ID), so two agents with the same name would be combined.
 
@@ -100,21 +103,22 @@ Use `tableau_sold.csv` only (all competitive metrics are closed-sale based).
 - **Sheet:** same structure on `list_office_clean`.
 - **Filters:** exclude `Non-member / Out of Area` and `Unknown` from the ranking (they are placeholders, not brokerages); the same top-100 filter and context filters as 2.1.
 - **Required filters:** city, county, zip, PropertySubType.
-- **Expect:** Compass first (about 31K sales Sold-wide), then Coldwell Banker Realty, eXp Realty of California Inc, Keller Williams Realty, Real Broker.
+- **Expect:** Compass first on both (30,937 sales, $55.9B), then Coldwell Banker Realty, eXp Realty of California Inc, Keller Williams Realty. #100 by volume is $540.8M. With County = Orange the leader by volume is Coldwell Banker Realty ($6.05B), then Compass and First Team; if Compass still shows first, the filters are not in context.
+- **Caveat:** office names have no ID and some variants are not merged (e.g. "Berkshire Hathaway HomeService" vs "... HomeServices California Properties"); franchise offices are listed separately.
 
 ### 2.3 Zip heat map: median close price
 - **Sheet:** filled map by `zip5`, color `MEDIAN([ClosePrice])` (sequential palette; the range is wide, so set the color range to the 5th-95th percentile).
-- **Filters:** `Event Month` (range or single month), `city_clean`, `CountyOrParish`, `zip5`, `PropertySubType`; `Use for Metrics` = True; exclude `zip5` = `Unknown`.
+- **Filters:** `Event Month` (range or single month), `city_clean`, `CountyOrParish`, `zip5`, `PropertySubType`; `Use for Metrics` = True; `zip_county_match` = True (drops `Unknown` zips and about 258 zip typos far outside their county, e.g. a Massachusetts zip on an Orange County sale, which otherwise make the map zoom out when a county is selected).
 - **Minimum sample:** add parameter `Min Sales` (default 10) and a boolean calculation `COUNT([ListingKey]) >= [Min Sales]`; filter it to True. A median from two sales is not a market signal.
 - **Tooltip:** zip, median price, sales count, median price per sq ft.
 
 ### 2.4 Zip heat map: homes sold
 - **Sheet:** filled map by `zip5`, color `COUNT([ListingKey])`. Same filters as 2.3 but use **all rows** (counts), and no minimum-sales filter.
-- **Expect:** the highest counts are in the Coachella Valley (92253 has 2,685 sales) and the Inland Empire.
+- **Expect:** the highest counts are in the Coachella Valley (92253 has 2,685 sales) and the Inland Empire. Map total 413,829 sales (414,091 minus 262 `zip_county_match` = False rows); County = Orange shows 114 zips.
 
 ### 2.5 Own design: "Brokerage positioning"
 - **Purpose:** show how the top brokerages differ by market position, not only by volume.
-- **Sheet:** scatter of the top 25 offices. X `COUNT([ListingKey])` (units), Y `MEDIAN([ClosePrice])`, size `SUM([ClosePrice])`, color `MEDIAN([days_on_market])` or `AVG([close_to_original_list_ratio])`, label `list_office_clean`.
+- **Sheet:** scatter of the top 25 offices. X `COUNT([ListingKey])` (units), Y `MEDIAN([ClosePrice])`, size `SUM([sales_volume_price])`, color `MEDIAN([days_on_market])` or `AVG([close_to_original_list_ratio])`, label `list_office_clean`.
 - **Filters:** same exclusions as 2.2 and the same global filters.
 - **Takeaway:** for example, Compass is both highest in volume and in the upper-price band (median about $1.34M), while eXp and Real Broker sell at lower prices.
 
@@ -134,6 +138,8 @@ Page 1: agents and offices tables side by side with the filters. Page 2: the two
 | Sold rows with `include_in_analysis` = True | 340,522 |
 | Listing rows with `include_in_analysis` = True | 464,673 |
 | Top office by units | Compass |
+| Sales volume, all of `tableau_sold.csv` (`SUM([sales_volume_price])`) | $471.4B (vs $492.1B with typos) |
+| Zips on homes-sold map / on price map (>= 10 typical sales) | 1,648 / 1,109 |
 
 ---
 

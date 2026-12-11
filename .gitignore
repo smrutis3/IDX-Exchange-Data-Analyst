@@ -8,3 +8,8 @@ py/*.csv
 geo/
 __pycache__/
 tableau/
+# Tableau autosave/lock files
+*.twbr
+~*.tw*
+# Tableau packaged workbooks embed the confidential row-level data - submit them, never commit
+*.twbx
